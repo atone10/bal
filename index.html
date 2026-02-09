@@ -1,0 +1,676 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>A Coffee Date Question?</title>
+    <!-- Google Fonts for the Cafe Vibe -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Merriweather:ital,wght@0,300;0,700;1,300&family=Patrick+Hand&display=swap" rel="stylesheet">
+    
+    <style>
+        /* --- CSS Variables & Reset --- */
+        :root {
+            --bg-color: #FDF5E6; /* Old Lace */
+            --envelope-color: #8B5A2B; /* Leather/Coffee Brown */
+            --envelope-flap: #A06B39; /* Lighter Brown */
+            --envelope-shadow: rgba(60, 40, 20, 0.4);
+            --card-bg: #FFF8E7; /* Cosmic Latte */
+            --text-color: #4B3621; /* Espresso */
+            --accent-color: #C19A6B; /* Camel/Latte */
+            --btn-yes: #6F4E37; /* Coffee Bean */
+            --btn-no: #A67B5B; /* Pale Coffee */
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none; /* Prevent text selection during interaction */
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            height: 100vh;
+            width: 100vw;
+            background-color: var(--bg-color);
+            background-image: radial-gradient(circle at center, #fff 0%, var(--bg-color) 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: 'Merriweather', serif;
+            overflow: hidden; /* Prevent scrollbars when button moves */
+            position: relative;
+        }
+
+        /* --- Global Layout Helpers --- */
+        .phase {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            transition: opacity 0.8s ease, transform 0.8s ease;
+        }
+
+        .hidden {
+            opacity: 0;
+            pointer-events: none;
+            position: absolute; /* Take out of flow */
+            z-index: -1;
+        }
+
+        /* --- PHASE 0: THE PUZZLE --- */
+        #phase-puzzle {
+            z-index: 10;
+        }
+
+        .puzzle-instruction {
+            font-family: 'Patrick Hand', cursive;
+            font-size: 1.5rem;
+            color: var(--text-color);
+            margin-bottom: 20px;
+            text-align: center;
+            padding: 0 20px;
+        }
+
+        .puzzle-board {
+            width: 300px;
+            height: 300px;
+            background: #e0ccb8;
+            border: 4px solid #8B5A2B;
+            border-radius: 8px;
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            grid-template-rows: repeat(3, 1fr);
+            gap: 2px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+            position: relative;
+            /* Inner shadow for depth */
+            box-shadow: inset 0 0 20px rgba(60, 40, 20, 0.2), 0 10px 25px rgba(0,0,0,0.1);
+        }
+
+        .puzzle-slot {
+            background-color: rgba(255, 255, 255, 0.1);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+            cursor: pointer;
+            border: 1px dashed rgba(139, 90, 43, 0.3); /* Guide lines */
+        }
+
+        .puzzle-tray {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            justify-content: center;
+            max-width: 320px;
+            min-height: 100px;
+            padding: 10px;
+            background: rgba(255,255,255,0.4);
+            border-radius: 12px;
+        }
+
+        .puzzle-piece {
+            width: 90px;
+            height: 90px;
+            cursor: pointer;
+            border-radius: 4px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+            /* Generated SVG Data URI for Latte Art Heart */
+            background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300' viewBox='0 0 300 300'%3E%3Crect width='300' height='300' fill='%236f4e37'/%3E%3Cpath d='M150,240 C30,120 10,70 80,30 A50,50 0 0,1 150,80 A50,50 0 0,1 220,30 C290,70 270,120 150,240 Z' fill='%23fff8e7'/%3E%3Ccircle cx='150' cy='150' r='135' stroke='%23fff8e7' stroke-width='4' fill='none' opacity='0.3'/%3E%3C/svg%3E");
+            background-size: 300px 300px; 
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        /* Adjust piece size if inside the board */
+        .puzzle-board .puzzle-piece {
+            width: 100%;
+            height: 100%;
+            box-shadow: none;
+            border-radius: 0;
+            animation: popIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        @keyframes popIn {
+            0% { transform: scale(0.5); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        .puzzle-piece.selected {
+            transform: scale(1.1) rotate(2deg);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.3);
+            border: 3px solid var(--btn-yes);
+            z-index: 20;
+        }
+
+        /* --- PHASE 1: THE ENVELOPE --- */
+        .container {
+            position: relative;
+            width: 300px;
+            height: 200px;
+            cursor: pointer;
+            transition: transform 0.3s ease;
+        }
+
+        /* Hover effect only for the initial closed state */
+        .container:not(.open):hover {
+            transform: scale(1.02);
+        }
+
+        .envelope-wrapper {
+            position: relative;
+            width: 100%;
+            height: 100%;
+        }
+
+        .envelope {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            background: var(--envelope-color);
+            border-radius: 0 0 10px 10px;
+            box-shadow: 0 10px 25px var(--envelope-shadow);
+            z-index: 1;
+        }
+
+        /* The Triangle Flaps */
+        .flap {
+            position: absolute;
+            width: 0;
+            height: 0;
+            z-index: 3;
+        }
+
+        .flap.front {
+            border-left: 150px solid transparent;
+            border-right: 150px solid transparent;
+            border-bottom: 110px solid var(--envelope-flap);
+            bottom: 0;
+        }
+
+        .flap.top {
+            border-left: 150px solid transparent;
+            border-right: 150px solid transparent;
+            border-top: 120px solid var(--envelope-color);
+            top: 0;
+            transform-origin: top;
+            transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1) 0.2s, z-index 0.2s;
+            z-index: 4;
+        }
+
+        /* To hide the card behind the envelope body */
+        .pocket {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: var(--envelope-color);
+            z-index: 2;
+            clip-path: polygon(0 100%, 100% 100%, 100% 45%, 50% 75%, 0 45%);
+            border-radius: 0 0 10px 10px; 
+        }
+
+        /* --- The Letter/Card --- */
+        .card {
+            position: absolute;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 90%;
+            height: 90%;
+            background: var(--card-bg);
+            border-radius: 5px;
+            transition: transform 0.8s cubic-bezier(0.4, 0, 0.2, 1) 0.6s, z-index 0.1s;
+            z-index: 1;
+            padding: 20px;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            box-shadow: 0 -2px 10px rgba(0,0,0,0.1);
+            border: 2px solid #E6D2B5;
+        }
+
+        .card-content {
+            opacity: 0;
+            transition: opacity 0.5s ease 1s;
+            width: 100%;
+        }
+
+        h1 {
+            font-family: 'Patrick Hand', cursive;
+            font-size: 1.8rem;
+            color: var(--text-color);
+            margin-bottom: 25px;
+            line-height: 1.2;
+        }
+
+        .buttons {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            margin-top: 10px;
+        }
+
+        button {
+            padding: 10px 25px;
+            border: none;
+            border-radius: 50px; /* Coffee bean shape */
+            font-family: 'Patrick Hand', cursive;
+            font-size: 1.2rem;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            position: relative;
+        }
+
+        .btn-yes {
+            background-color: var(--btn-yes);
+            color: white;
+            box-shadow: 0 4px 6px rgba(75, 54, 33, 0.3);
+            /* Latte art heart detail */
+            border: 2px solid #8B5A2B;
+        }
+        
+        .btn-yes::after {
+            content: '♥';
+            font-size: 0.8rem;
+            margin-left: 5px;
+            color: #D2B48C;
+        }
+
+        .btn-yes:active {
+            transform: scale(0.95);
+        }
+
+        .btn-no {
+            background-color: var(--btn-no);
+            color: #FFF;
+            box-shadow: 0 4px 6px rgba(75, 54, 33, 0.2);
+        }
+
+        /* --- Animation States --- */
+        
+        /* 1. Open the top flap */
+        .container.open .flap.top {
+            transform: rotateX(180deg);
+            z-index: 0;
+        }
+
+        /* 2. Slide the card up */
+        .container.open .card {
+            transform: translate(-50%, -110px);
+            z-index: 5;
+            height: 250px; 
+            width: 280px;
+        }
+
+        /* 3. Show Content */
+        .container.open .card-content {
+            opacity: 1;
+        }
+
+        /* --- Celebration Overlay --- */
+        #celebration {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(255, 248, 231, 0.95);
+            z-index: 100;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 1s ease;
+        }
+
+        #celebration.visible {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .message {
+            font-family: 'Patrick Hand', cursive;
+            font-size: 3rem;
+            color: var(--text-color);
+            text-align: center;
+            margin-bottom: 20px;
+            animation: float 3s ease-in-out infinite;
+        }
+
+        canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+        }
+
+        /* Utility helper for tap instruction */
+        .click-hint {
+            position: absolute;
+            bottom: -40px;
+            width: 100%;
+            text-align: center;
+            color: var(--text-color);
+            font-family: 'Patrick Hand', cursive;
+            opacity: 0.7;
+            animation: fadeHint 2s infinite;
+        }
+
+        .container.open .click-hint {
+            display: none;
+        }
+
+        @keyframes fadeHint {
+            0%, 100% { opacity: 0.3; }
+            50% { opacity: 0.8; }
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-15px); }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- PHASE 0: Jigsaw Puzzle -->
+    <div id="phase-puzzle" class="phase">
+        <div class="puzzle-instruction" id="puzzle-text">Fix my coffee art to unlock your message!</div>
+        
+        <div class="puzzle-board" id="board">
+            <!-- Slots generated by JS -->
+        </div>
+
+        <div class="puzzle-tray" id="tray">
+            <!-- Pieces generated by JS -->
+        </div>
+    </div>
+
+    <!-- PHASE 1 & 2: Main Interaction Area (Envelope) -->
+    <div id="phase-envelope" class="phase hidden">
+        <div class="container" id="envelope-container">
+            <div class="envelope-wrapper">
+                <div class="envelope">
+                    <div class="flap top"></div>
+                    <div class="pocket"></div>
+                    
+                    <!-- The Letter -->
+                    <div class="card">
+                        <div class="card-content">
+                            <h1>Will you be my Valentine?</h1>
+                            <div class="buttons">
+                                <button class="btn-yes" id="btnYes">Yes</button>
+                                <button class="btn-no" id="btnNo">No</button>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="flap front"></div>
+                </div>
+            </div>
+            <div class="click-hint">Tap to open</div>
+        </div>
+    </div>
+
+    <!-- Celebration Overlay -->
+    <div id="celebration">
+        <div class="message">Happy Valentine's Day! ☕</div>
+        <canvas id="confetti-canvas"></canvas>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // --- Puzzle Logic ---
+            const puzzlePhase = document.getElementById('phase-puzzle');
+            const envelopePhase = document.getElementById('phase-envelope');
+            const board = document.getElementById('board');
+            const tray = document.getElementById('tray');
+            const puzzleText = document.getElementById('puzzle-text');
+
+            let selectedPiece = null;
+            let piecesInPlace = 0;
+            const totalPieces = 9;
+
+            // Generate Board Slots
+            for(let i=0; i<totalPieces; i++) {
+                const slot = document.createElement('div');
+                slot.classList.add('puzzle-slot');
+                slot.dataset.index = i;
+                slot.addEventListener('click', () => handleSlotClick(slot));
+                board.appendChild(slot);
+            }
+
+            // Generate Pieces
+            const pieceIndices = Array.from({length: totalPieces}, (_, i) => i);
+            // Shuffle
+            pieceIndices.sort(() => Math.random() - 0.5);
+
+            pieceIndices.forEach(index => {
+                const piece = document.createElement('div');
+                piece.classList.add('puzzle-piece');
+                piece.dataset.id = index;
+                
+                // Calculate background position for 3x3 grid (300px total size)
+                // Col: index % 3, Row: floor(index / 3)
+                const col = index % 3;
+                const row = Math.floor(index / 3);
+                
+                piece.style.backgroundPosition = `-${col * 100}px -${row * 100}px`;
+                
+                piece.addEventListener('click', (e) => handlePieceClick(e, piece));
+                tray.appendChild(piece);
+            });
+
+            function handlePieceClick(e, piece) {
+                e.stopPropagation(); // Don't trigger slot click if piece is in slot
+                
+                if (selectedPiece === piece) {
+                    // Deselect
+                    piece.classList.remove('selected');
+                    selectedPiece = null;
+                } else {
+                    // Deselect prev
+                    if (selectedPiece) selectedPiece.classList.remove('selected');
+                    // Select new
+                    piece.classList.add('selected');
+                    selectedPiece = piece;
+                }
+            }
+
+            function handleSlotClick(slot) {
+                if (selectedPiece) {
+                    const originalParent = selectedPiece.parentElement;
+
+                    // Logic: Swap or Move
+                    if (!slot.hasChildNodes()) {
+                        // Empty slot? Just drop it in.
+                        slot.appendChild(selectedPiece);
+                    } else {
+                        // Occupied? Swap pieces.
+                        const residentPiece = slot.firstChild;
+                        // Move resident back to where selected came from (tray or other slot)
+                        originalParent.appendChild(residentPiece);
+                        slot.appendChild(selectedPiece);
+                    }
+                    
+                    selectedPiece.classList.remove('selected');
+                    selectedPiece = null;
+                    checkWin();
+                }
+            }
+
+            function checkWin() {
+                const slots = document.querySelectorAll('.puzzle-slot');
+                let correctCount = 0;
+                let fullCount = 0;
+
+                slots.forEach(slot => {
+                    if (slot.hasChildNodes()) {
+                        fullCount++;
+                        const piece = slot.firstChild;
+                        if (parseInt(piece.dataset.id) === parseInt(slot.dataset.index)) {
+                            correctCount++;
+                        }
+                    }
+                });
+
+                if (fullCount === totalPieces && correctCount === totalPieces) {
+                    puzzleText.textContent = "Perfect Brew! ❤️";
+                    puzzleText.style.color = "#8B5A2B";
+                    
+                    // Lock interaction
+                    board.style.pointerEvents = 'none';
+
+                    setTimeout(() => {
+                        // Transition
+                        puzzlePhase.style.opacity = '0';
+                        setTimeout(() => {
+                            puzzlePhase.style.display = 'none';
+                            envelopePhase.classList.remove('hidden');
+                            // Trigger reflow
+                            void envelopePhase.offsetWidth;
+                            envelopePhase.style.opacity = '1';
+                        }, 800);
+                    }, 1000);
+                }
+            }
+
+
+            // --- Envelope & Confetti Logic (Existing) ---
+            const container = document.getElementById('envelope-container');
+            const btnYes = document.getElementById('btnYes');
+            const btnNo = document.getElementById('btnNo');
+            const celebration = document.getElementById('celebration');
+            const canvas = document.getElementById('confetti-canvas');
+            const ctx = canvas.getContext('2d');
+
+            let isOpen = false;
+
+            // Phase 1: Open Envelope
+            container.addEventListener('click', (e) => {
+                if (isOpen || e.target.closest('button')) return;
+                
+                isOpen = true;
+                container.classList.add('open');
+                setTimeout(() => {
+                    container.style.cursor = 'default';
+                }, 800);
+            });
+
+            // Phase 3: The "No" Button Logic
+            const moveButton = (e) => {
+                if (!isOpen) return;
+                if(e.type === 'touchstart') e.preventDefault();
+
+                const containerRect = document.body.getBoundingClientRect();
+                const btnRect = btnNo.getBoundingClientRect();
+
+                const maxX = containerRect.width - btnRect.width - 20;
+                const maxY = containerRect.height - btnRect.height - 20;
+
+                const randomX = Math.max(20, Math.floor(Math.random() * maxX));
+                const randomY = Math.max(20, Math.floor(Math.random() * maxY));
+
+                btnNo.style.position = 'fixed';
+                btnNo.style.left = `${randomX}px`;
+                btnNo.style.top = `${randomY}px`;
+                btnNo.style.transition = 'left 0.2s ease, top 0.2s ease';
+                btnNo.style.zIndex = '100';
+            };
+
+            btnNo.addEventListener('mouseover', moveButton);
+            btnNo.addEventListener('touchstart', moveButton);
+            btnNo.addEventListener('click', (e) => {
+                e.preventDefault();
+                moveButton(e);
+            });
+
+            // Phase 4: The Celebration
+            btnYes.addEventListener('click', () => {
+                celebration.classList.add('visible');
+                startConfetti();
+            });
+
+            // Confetti Engine
+            let particles = [];
+            const icons = ['☕', '🤎', '✨', '🥐'];
+
+            function resizeCanvas() {
+                canvas.width = window.innerWidth;
+                canvas.height = window.innerHeight;
+            }
+            window.addEventListener('resize', resizeCanvas);
+            resizeCanvas();
+
+            class Particle {
+                constructor() {
+                    this.x = Math.random() * canvas.width;
+                    this.y = Math.random() * canvas.height - canvas.height;
+                    this.size = Math.random() * 20 + 15;
+                    this.speedY = Math.random() * 3 + 2;
+                    this.speedX = Math.random() * 2 - 1;
+                    this.rotation = Math.random() * 360;
+                    this.rotationSpeed = Math.random() * 2 - 1;
+                    this.icon = icons[Math.floor(Math.random() * icons.length)];
+                }
+
+                update() {
+                    this.y += this.speedY;
+                    this.x += this.speedX;
+                    this.rotation += this.rotationSpeed;
+
+                    if (this.y > canvas.height) {
+                        this.y = -50;
+                        this.x = Math.random() * canvas.width;
+                    }
+                }
+
+                draw() {
+                    ctx.save();
+                    ctx.translate(this.x, this.y);
+                    ctx.rotate(this.rotation * Math.PI / 180);
+                    ctx.font = `${this.size}px serif`;
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText(this.icon, 0, 0);
+                    ctx.restore();
+                }
+            }
+
+            function initConfetti() {
+                for (let i = 0; i < 100; i++) {
+                    particles.push(new Particle());
+                }
+            }
+
+            function animateConfetti() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                particles.forEach(p => {
+                    p.update();
+                    p.draw();
+                });
+                requestAnimationFrame(animateConfetti);
+            }
+
+            function startConfetti() {
+                initConfetti();
+                animateConfetti();
+            }
+        });
+    </script>
+</body>
+</html>
